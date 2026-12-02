@@ -1,10 +1,12 @@
 'use client';
+import { useState } from 'react';
 import {
   FERIES, WEEKDAYS, eur, hm, slotHours, toN, toS, weekHours,
   type Analysis, type FormState, type Params, type WeekPlan,
 } from '@/lib/engine';
 import WeekGrid from './WeekGrid';
 
+const PAJEMPLOI = 'https://www.urssaf.fr/accueil/services/services-particuliers/service-pajemploi.html';
 type Patch = Partial<FormState>;
 export interface StepProps { s: FormState; set: (p: Patch) => void; P: Params; A: Analysis }
 
@@ -17,6 +19,55 @@ function NumberInput({ id, value, onChange, step = 0.01, min, max, suffix }: {
       <input id={id} type="number" inputMode="decimal" step={step} min={min} max={max}
         value={Number.isFinite(value) ? value : ''} onChange={(e) => onChange(e.target.valueAsNumber)} />
       <span>{suffix}</span>
+    </div>
+  );
+}
+
+/**
+ * Nombre entier avec boutons − / +.
+ * La saisie au clavier est libre : une valeur dans les bornes est prise en compte tout de suite,
+ * une valeur hors bornes ou vide n'est corrigée qu'en quittant le champ (on peut effacer puis taper 7).
+ */
+function Stepper({ id, value, onChange, min, max, suffix, unit }: {
+  id: string; value: number; onChange: (v: number) => void; min: number; max: number; suffix: string; unit: string;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const clamp = (v: number) => Math.min(max, Math.max(min, Math.round(v)));
+  const cur = Number.isFinite(value) ? value : min;
+  const commit = () => {
+    if (draft === null) return;
+    const v = parseInt(draft, 10);
+    onChange(Number.isFinite(v) ? clamp(v) : cur);
+    setDraft(null);
+  };
+  const bump = (d: number) => { setDraft(null); onChange(clamp(cur + d)); };
+  return (
+    <div className="counter">
+      <button type="button" aria-label={`Une ${unit} de moins`} aria-controls={id} disabled={cur <= min} onClick={() => bump(-1)}>
+        <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 6h7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
+      </button>
+      <label className="counter-v" htmlFor={id}>
+        <input id={id} type="text" inputMode="numeric" autoComplete="off" role="spinbutton" aria-valuemin={min} aria-valuemax={max} aria-valuenow={cur}
+          value={draft ?? String(cur)}
+          onChange={(e) => {
+            const t = e.target.value.replace(/\D/g, '').slice(0, String(max).length);
+            setDraft(t);
+            const v = parseInt(t, 10);
+            if (Number.isFinite(v) && v >= min && v <= max) onChange(v);
+          }}
+          onBlur={commit}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowUp') { e.preventDefault(); bump(1); }
+            else if (e.key === 'ArrowDown') { e.preventDefault(); bump(-1); }
+            else if (e.key === 'Enter') commit();
+          }}
+          style={{ width: `${Math.max(1, (draft ?? String(cur)).length)}ch` }}
+        />
+        <span>{suffix}</span>
+      </label>
+      <button type="button" aria-label={`Une ${unit} de plus`} aria-controls={id} disabled={cur >= max} onClick={() => bump(1)}>
+        <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 6h7M6 2.5v7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
+      </button>
     </div>
   );
 }
@@ -57,7 +108,7 @@ function StepContrat({ s, set }: StepProps) {
       <div className="field">
         <label htmlFor="rate">Salaire horaire net</label>
         <NumberInput id="rate" value={s.rate} min={0} onChange={(v) => set({ rate: v })} suffix="€ / h" />
-        <span className="hint">Minimum légal : 3,28 € net de l&apos;heure (4,20 € brut) au 1er juin 2026.</span>
+        <span className="hint">Vérifiez le minimum légal en vigueur sur <a href={PAJEMPLOI} target="_blank" rel="noopener noreferrer">Pajemploi</a>.</span>
       </div>
     </>
   );
@@ -124,7 +175,7 @@ function StepVacances({ s, set, P }: StepProps) {
     <>
       <div className="field">
         <label htmlFor="vacWeeks">Semaines de congés de l&apos;assistante maternelle par an</label>
-        <NumberInput id="vacWeeks" value={s.vacWeeks} step={1} min={5} max={20} onChange={(v) => set({ vacWeeks: Math.max(5, Math.round(v) || 5) })} suffix="semaines" />
+        <Stepper id="vacWeeks" value={s.vacWeeks} min={5} max={20} onChange={(v) => set({ vacWeeks: v })} suffix="semaines" unit="semaine" />
         <span className="hint">Congés payés compris (5 semaines). On suppose que vos congés tombent en même temps que les siens.</span>
       </div>
       <div className="typebox">
@@ -212,14 +263,14 @@ function StepVacances({ s, set, P }: StepProps) {
 }
 
 /* ---------- Étape 4 : les indemnités ---------- */
-function StepIndemnites({ s, set, A }: StepProps) {
+function StepIndemnites({ s, set }: StepProps) {
   return (
     <>
       <div className="row2">
         <div className="field"><label htmlFor="ent">Entretien</label><NumberInput id="ent" value={s.ent} min={0} onChange={(v) => set({ ent: v })} suffix="€ / jour" /></div>
         <div className="field"><label htmlFor="meal">Repas</label><NumberInput id="meal" value={s.meal} min={0} onChange={(v) => set({ meal: v })} suffix="€ / jour" /></div>
       </div>
-      <span className="hint">Minimum légal pour une journée de {hm(A.maxDay)} : {eur(A.entMin)}. Repas : à indiquer seulement si vous ne les fournissez pas.</span>
+      <span className="hint">Entretien : vérifiez le minimum légal en vigueur sur <a href={PAJEMPLOI} target="_blank" rel="noopener noreferrer">Pajemploi</a>. Repas : seulement si vous ne les fournissez pas.</span>
     </>
   );
 }

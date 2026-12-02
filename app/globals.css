@@ -49,6 +49,8 @@ header.top{display:grid;gap:12px}
 .field{display:grid;gap:6px}
 .field label,.lbl{font-size:13.5px;font-weight:500}
 .hint{font-size:13px;color:var(--muted)}
+.hint a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+.hint a:hover{color:var(--navy)}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 input[type=date],input[type=number],input[type=time],select{font:inherit;font-size:15px;color:var(--fg);background:var(--surface);border:1px solid var(--line-2);border-radius:var(--r-field);padding:9px 12px;width:100%;min-width:0;transition:border-color .15s,box-shadow .15s}
 input[type=date]:hover,input[type=number]:hover,input[type=time]:hover,select:hover{border-color:#c4beb2}
@@ -57,6 +59,18 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var
 .suffix{position:relative}
 .suffix input{padding-right:58px}
 .suffix span{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:13px;color:var(--muted);pointer-events:none}
+/* Compteur − valeur + */
+.counter{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:stretch;max-width:260px;height:44px;background:var(--surface);border:1px solid var(--line-2);border-radius:var(--r-field);overflow:hidden;transition:border-color .15s,box-shadow .15s}
+.counter:hover{border-color:#c4beb2}
+.counter:focus-within{border-color:var(--navy);box-shadow:0 0 0 3px rgba(27,36,64,.12)}
+.counter button{display:grid;place-items:center;padding:0;border:0;background:none;color:var(--navy);cursor:pointer;transition:background-color .2s ease,color .2s ease}
+.counter button:hover:not(:disabled){background:var(--sunk)}
+.counter button:active:not(:disabled){background:var(--line)}
+.counter button:disabled{color:var(--line-2);cursor:default}
+.counter button:focus-visible{outline:2px solid var(--copper);outline-offset:-2px}
+.counter-v{display:flex;align-items:center;justify-content:center;gap:6px;border-inline:1px solid var(--line);cursor:text}
+.counter-v input{min-width:1ch;padding:0;border:0;background:none;font:inherit;font-family:var(--f-num);font-size:16px;font-weight:500;color:var(--fg);text-align:center;outline:none;box-sizing:content-box}
+.counter-v span{font-size:13px;color:var(--muted)}
 .days{display:grid;gap:6px}
 .day{display:grid;grid-template-columns:96px minmax(0,1fr) minmax(0,1fr) 50px;gap:6px;align-items:center}
 .day input[type=time]{padding:7px 6px}
@@ -545,7 +559,22 @@ table.calc tr.win td{font-weight:600;color:var(--copper);border-bottom:none}
 .recap-h span{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11px;background:var(--navy);color:#fff}
 .recap-card .linkbtn{justify-self:start;margin-top:6px;font-size:13px}
 @media print{.wizard,.sim-results,.progress{display:none!important}}
-@media (max-width:420px){.day{grid-template-columns:76px minmax(0,1fr) minmax(0,1fr) 38px;gap:5px}.day input[type=time]{padding:7px 4px;font-size:14px}.day label{font-size:13.5px}}
+/* Mobile : chaque jour sur deux lignes (jour + total, puis arrivée / départ) ; un jour non gardé tient sur une ligne */
+.day input[type=checkbox]{flex:none}
+.day .h{white-space:nowrap}
+@media (max-width:560px){
+  .days{gap:0}
+  .day{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"name h" "a b";gap:6px 8px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .day:first-child{padding-top:2px}
+  .day:last-child{border-bottom:0;padding-bottom:4px}
+  .day label{grid-area:name;font-size:14.5px}
+  .day .h{grid-area:h;font-size:13.5px}
+  .day input[type=time]{font-size:15px;padding:8px 10px}
+  .day.off input[type=time]{display:none}
+  .opt .row2{grid-template-columns:minmax(0,1fr)}
+  .opt-h{padding:14px}
+  .opt .chg{margin:0 14px 14px}
+}
 /* Option « les horaires changent » : encadré visible mais discret, qui s'ouvre sur le second planning */
 .opt{border:1px dashed var(--line-2);border-radius:10px;background:var(--bg);transition:border-color .2s ease,background-color .2s ease}
 .opt:hover{border-color:var(--navy)}
@@ -561,7 +590,8 @@ table.calc tr.win td{font-weight:600;color:var(--copper);border-bottom:none}
 .opt-h span{display:grid;gap:2px}
 .opt-h b{font-weight:500;font-size:14.5px}
 .opt-h small{font-size:13px;color:var(--muted);line-height:1.45}
-.opt .chg{margin:0 16px 16px;background:var(--surface)}
+/* Second planning : directement dans l'encadré du toggle, séparé par un simple filet */
+.opt .chg{margin:0 16px 16px;padding:14px 0 0;background:none;border:0;border-top:1px solid var(--line-2);border-radius:0}
 
 /* Étape 3 : grille des semaines de congé (une rangée par période juin → mai, une colonne par mois) */
 .wgrid{display:grid;gap:12px;margin-top:4px}
@@ -596,7 +626,15 @@ details.opt[open]{border-style:solid;background:var(--sunk)}
 .chev{flex:none;width:20px;height:20px;margin-top:1.5px;border-radius:50%;color:var(--fg);background:var(--surface);border:1px solid var(--line-2);display:grid;place-items:center;transition:transform .35s cubic-bezier(.625,.05,0,1),background-color .2s ease}
 details.opt[open] .chev{transform:rotate(180deg)}
 .opt:hover .chev{background:var(--navy-soft)}
-.adj-body{margin:0 16px 16px;padding:14px;border-radius:10px;background:var(--surface);border:1px solid var(--line)}
+/* Contenu déroulé : directement dans l'encadré, séparé par un simple filet (comme le second planning) */
+.adj-body{margin:0 16px 16px;padding:14px 0 0;border-top:1px solid var(--line-2)}
+@media (max-width:560px){
+  .adj-body{margin:0 14px 14px}
+  .vacrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 30px;gap:6px}
+  .vacrow input[type=date]{padding:8px 6px;font-size:13.5px}
+  .vacrow input[type=date]::-webkit-calendar-picker-indicator{margin-left:2px;padding:0}
+  .vacrow .btn.icon{width:30px;height:30px}
+}
 /* Jours fériés travaillés : pastilles à cocher, taux compact */
 .opt-badge{flex:none;margin-left:auto;align-self:center;font-size:12px;font-weight:500;padding:2px 8px;border-radius:5px;background:var(--surface);border:1px solid var(--line);color:var(--muted);white-space:nowrap}
 .opt-badge.on{background:var(--copper-soft);border-color:transparent;color:var(--copper)}
