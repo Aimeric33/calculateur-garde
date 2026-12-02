@@ -1,4 +1,4 @@
-import { toN, wd, M, Y, dayOf } from './dates';
+import { toN, toS, wd, M, Y, dayOf } from './dates';
 import { eur, hm, num } from './format';
 import type { HolidayKey } from './holidays';
 import { mkPhase, type CpMode, type Params, type Plan } from './simulate';
@@ -12,6 +12,8 @@ export interface FormState {
   start: string; end: string; rate: number; maj: number;
   days: WeekPlan;
   chg: { on: boolean; date: string; rate: number; days: WeekPlan };
+  /** Période d'adaptation : fin, et heures réellement faites par date (AAAA-MM-JJ) */
+  adapt: { on: boolean; end: string; hours: Record<string, number> };
   vacWeeks: number;
   vac: [string, string][];
   cpMode: CpMode; ferTrav: HolidayKey[]; ferMaj: number;
@@ -30,6 +32,7 @@ export const EXAMPLE: FormState = {
   start: '2028-01-03', end: '2030-08-31', rate: 4, maj: 10,
   days: fullWeek(),
   chg: { on: false, date: '2028-03-01', rate: 4, days: fullWeek() },
+  adapt: { on: false, end: '2028-01-07', hours: {} },
   vacWeeks: 8,
   // Chaque année : hiver 1 sem., printemps 1 sem., été 3 sem., Toussaint 1 sem., Noël 2 sem.
   vac: [
@@ -52,6 +55,38 @@ const toPlan = (w: WeekPlan): Plan => { const pl = [0, 0, 0, 0, 0, 0, 0]; for (c
 
 export const isComplete = (s: FormState) => s.vacWeeks <= 5;
 
+/** Période d'adaptation retenue : elle commence le premier jour du contrat et finit avant la fin du contrat. */
+function adaptParams(s: FormState): Params['adapt'] {
+  const a = s.adapt;
+  if (!a?.on) return null;
+  const S = toN(s.start), E = toN(s.end), end = toN(a.end);
+  if (isNaN(S) || isNaN(E) || isNaN(end) || end < S || end >= E) return null;
+  const hours: Record<number, number> = {};
+  for (const [k, v] of Object.entries(a.hours || {})) { const n = toN(k); if (!isNaN(n) && n >= S && n <= end && Number.isFinite(v)) hours[n] = v; }
+  return { end, hours };
+}
+
+/** Jours d'accueil prévus pendant l'adaptation, avec les heures prévues (planning de départ). */
+export function adaptDays(s: FormState): { n: number; key: string; planned: number }[] {
+  const S = toN(s.start), end = toN(s.adapt?.end), E = toN(s.end);
+  if (isNaN(S) || isNaN(end) || end < S) return [];
+  const out: { n: number; key: string; planned: number }[] = [];
+  for (let n = S; n <= Math.min(end, isNaN(E) ? end : E); n++) {
+    const d = s.days[wd(n)];
+    const planned = d ? slotHours(d) : 0;
+    if (planned > 0) out.push({ n, key: toS(n), planned });
+  }
+  return out;
+}
+
+/** Heures d'adaptation proposées au départ : accueil progressif (1 h, 2 h, demi-journée…) jusqu'au planning complet. */
+export function adaptPrefill(s: FormState): Record<string, number> {
+  const steps = [1, 2, 3, 4.5, 6];
+  const hours: Record<string, number> = {};
+  adaptDays(s).forEach((d, i) => { hours[d.key] = Math.min(d.planned, steps[i] ?? d.planned); });
+  return hours;
+}
+
 export function buildParams(s: FormState): Params {
   const phases = [mkPhase(-Infinity, toPlan(s.days), s.rate, s.maj || 0)];
   const cd = toN(s.chg.date);
@@ -63,6 +98,7 @@ export function buildParams(s: FormState): Params {
     vac: s.vac.map(([a, b]) => ({ a: toN(a), b: toN(b) })).filter((v) => !isNaN(v.a) && !isNaN(v.b) && v.b >= v.a),
     ent: s.ent, meal: s.meal, ratio: s.ratio || 78.12, maj: s.maj || 0,
     cpMode: s.cpMode, ferTrav: s.ferTrav, ferMaj: s.ferMaj,
+    adapt: adaptParams(s),
   };
 }
 

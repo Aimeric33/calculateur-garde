@@ -675,7 +675,8 @@ fieldset.field legend{padding:0;margin-bottom:2px}
 .mv{display:grid;gap:14px}
 .mv-chart{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:20px 22px 16px;display:grid;gap:8px;min-width:0}
 .mv-chart .chart-h{margin-bottom:26px}
-.mv-chart .chart-legend{background:var(--bg)}
+.mv-chart .chart-legend{background:var(--bg);flex-wrap:wrap;gap:6px 14px}
+.mv-chart .chart-legend li{white-space:nowrap}
 .chart-legend li.ex::before{background:#8f97c4}
 .chart-legend li.ded::before{background:none;border:1px dashed var(--neg)}
 .mv-cols{position:relative;display:grid;gap:5px;align-items:end;height:190px}
@@ -780,3 +781,11 @@ button.mv-period:hover{border-color:var(--navy)}
   .mv-table .tablewrap{margin:0 14px 14px}
 }
 @media print{.mv{display:none!important}}
+
+/* Période d'adaptation : une ligne par jour (date · heures faites · heures prévues) */
+.adapt-list{display:grid;gap:6px}
+.adapt-row{display:grid;grid-template-columns:minmax(0,1fr) 120px 76px;align-items:center;gap:10px}
+.adapt-row label{font-size:14px;font-weight:500}
+.adapt-row .suffix input{padding-right:30px}
+.adapt-of{font-family:var(--f-num);font-size:12.5px;color:var(--muted);white-space:nowrap}
+@media (max-width:420px){.adapt-row{grid-template-columns:minmax(0,1fr) 96px 64px;gap:8px}.adapt-row label{font-size:13.5px}}

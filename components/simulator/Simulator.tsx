@@ -181,6 +181,7 @@ function Recap({ s, onEdit }: { s: FormState; onEdit: (k: number) => void }) {
     [
       `${hm(weekHours(s.days))} par semaine sur ${days(s.days)} jours`,
       P.phases.length > 1 ? `Puis ${hm(weekHours(s.chg.days))} à partir du ${fmtDate(P.phases[1].from)}` : `Majoration au-delà de 45 h : ${s.maj} %`,
+      ...(P.adapt ? [`Adaptation jusqu'au ${fmtDate(P.adapt.end)}`] : []),
     ],
     [`${s.vacWeeks} semaines par an`, isComplete(s) ? 'Année complète' : `Année incomplète, ${P.weeksI} semaines d'accueil`],
     [`Entretien : ${eur(s.ent)} par jour`, s.meal > 0 ? `Repas : ${eur(s.meal)} par jour` : 'Repas : fournis par vous'],

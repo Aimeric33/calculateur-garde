@@ -48,6 +48,8 @@ export interface Params {
   cpMode: CpMode;
   ferTrav: HolidayKey[];
   ferMaj: number;
+  /** Période d'adaptation : du début du contrat à `end`, heures réellement faites par jour (absent = heures prévues) */
+  adapt: { end: number; hours: Record<number, number> } | null;
 }
 
 export interface MonthRow {
@@ -55,8 +57,9 @@ export interface MonthRow {
   schedH: number; partial: boolean; mensDet: string;
   mens: number; ded: number; dedDet: string; unpaidH: number; unpaidTxt: string;
   cpPay: number; cpTxt: string;
-  majH: number; majPay: number; ferPay: number; extraPay: number; extraLines: string[];
+  majH: number; majPay: number; ferPay: number; compH: number; compPay: number; extraPay: number; extraLines: string[];
   pay: number; gardeDays: number; workedH: number; workedVal: number; ferH: number;
+  adaptDed: number; adaptDet: string; adaptH: number; adaptMiss: number; adaptDays: number;
   rateTxt: string; dpw: number; vacDays: number; vacTxt: string[]; acq: number; bankBefore: number; pris: number; coveredH: number;
   ent: number; meal: number;
 }
@@ -90,6 +93,36 @@ export function simulate(P: Params, F: Formula): SimResult {
   const ferWorked = (n: number) => { const k = holidayKey(n); return !!k && P.ferTrav.includes(k); };
   const isHolC = (n: number) => isHoliday(n) && !ferWorked(n); // férié chômé
 
+  // Période d'adaptation (art. 94) : les heures réellement faites remplacent les heures prévues.
+  // Bilan par semaine (lundi → dimanche) : s'il manque des heures, elles sont déduites du salaire
+  // mensualisé ; s'il y en a plus que prévu, ce sont des heures complémentaires payées en plus
+  // au taux normal jusqu'à 45 h (au-delà, heures majorées, comptées plus bas).
+  const AD = P.adapt;
+  const inAdapt = (n: number) => !!AD && n >= S && n <= AD.end && !isVac(n) && !isHolC(n);
+  const eff = (n: number) => {
+    const h = hrs(n);
+    if (h <= 0 || !inAdapt(n)) return h;
+    const v = AD!.hours[n];
+    return v === undefined || !Number.isFinite(v) ? h : Math.max(0, v);
+  };
+  // Heures manquantes / complémentaires de chaque semaine, rattachées à son dernier jour d'adaptation
+  const missOf: Record<number, number> = {}, compOf: Record<number, number> = {};
+  if (AD) {
+    const mon0 = S - ((wd(S) + 6) % 7);
+    for (let mon = mon0; mon <= AD.end; mon += 7) {
+      let Pw = 0, Dw = 0, last = NaN;
+      for (let n = Math.max(mon, S); n <= Math.min(mon + 6, E); n++) {
+        if (hrs(n) <= 0 || isVac(n) || isHolC(n)) continue;
+        Pw += hrs(n); Dw += eff(n);
+        if (inAdapt(n)) last = n;
+      }
+      if (isNaN(last)) continue;
+      if (Dw < Pw - 1e-9) missOf[last] = Pw - Dw;
+      const comp = Math.max(0, Math.min(Dw, 45) - Math.min(Pw, 45));
+      if (comp > 1e-9) compOf[last] = comp;
+    }
+  }
+
   // Heures majorées réellement faites (au-delà de 45 h, semaine du lundi au dimanche)
   // et heures dues au titre du salaire mensualisé (45 h par semaine au plus, fériés payés compris).
   const majOf: Record<number, number> = {}, dueOf: Record<number, number> = {};
@@ -97,7 +130,7 @@ export function simulate(P: Params, F: Formula): SimResult {
     let cum = 0, cumD = 0;
     for (let n = S; n <= E; n++) {
       if (wd(n) === 1) { cum = 0; cumD = 0; }
-      const h = hrs(n);
+      const h = eff(n);
       if (h > 0 && !isVac(n)) {
         dueOf[n] = Math.min(h, Math.max(0, 45 - cumD)); cumD += h;
         if (!isHolC(n)) { const before = cum; cum += h; const m = Math.max(0, cum - Math.max(45, before)); if (m > 0) majOf[n] = m; }
@@ -133,9 +166,22 @@ export function simulate(P: Params, F: Formula): SimResult {
       const schedH = days.reduce((a, n) => a + (ph.plan[wd(n)] || 0), 0);
       const mine = inR.filter((n) => phIdx(n) === k);
       const inH = mine.reduce((a, n) => a + hrs(n), 0);
-      return { k, ph, schedH, inH, mens: schedH ? (ph.full! * inH) / schedH : 0, mine };
+      // Heures prévues mais non faites pendant l'adaptation, retenues au même taux qu'une absence (art. 111)
+      const missH = mine.reduce((a, n) => a + (missOf[n] || 0), 0);
+      const aDed = schedH ? (ph.full! * missH) / schedH : 0;
+      // Heures complémentaires de l'adaptation, payées au taux horaire du planning
+      const compH = mine.reduce((a, n) => a + (compOf[n] || 0), 0);
+      return { k, ph, schedH, inH, mens: schedH ? (ph.full! * inH) / schedH : 0, mine, missH, aDed, compH, compPay: compH * ph.rate };
     });
     const mens = parts.reduce((a, x) => a + x.mens, 0);
+    const adaptDed = parts.reduce((a, x) => a + x.aDed, 0);
+    const adaptMiss = parts.reduce((a, x) => a + x.missH, 0);
+    const compH = parts.reduce((a, x) => a + x.compH, 0);
+    const compPay = parts.reduce((a, x) => a + x.compPay, 0);
+    const adaptDet = parts.filter((x) => x.missH > 0).map((x) => `${eur(x.ph.full!)} × ${num(x.missH)} h non faites / ${num(x.schedH)} h`).join(' + ');
+    const adaptDaysL = inR.filter(inAdapt);
+    const adaptH = adaptDaysL.reduce((a, n) => a + eff(n), 0);
+    const adaptDays = adaptDaysL.filter((n) => eff(n) > 0).length;
     const p = periodOf(Math.max(m0, S));
 
     // Congés payés : ouverture des droits au 1er juin, décompte en jours ouvrables
@@ -181,41 +227,43 @@ export function simulate(P: Params, F: Formula): SimResult {
     }
 
     // Jours de garde, heures majorées et jours fériés travaillés
-    const garde = inR.filter((n) => !isVac(n) && !isHolC(n));
+    const garde = inR.filter((n) => !isVac(n) && !isHolC(n) && eff(n) > 0);
     const majH = garde.reduce((a, n) => a + (majOf[n] || 0), 0);
     const majPay = garde.reduce((a, n) => a + (majOf[n] || 0) * phOf(n).rateS, 0);
     const majRates = [...new Set(garde.filter((n) => majOf[n]).map((n) => phOf(n).rateS))];
     let ferPay = 0; const ferLines: string[] = [];
     for (const n of garde.filter(isHoliday)) {
-      const k = holidayKey(n), h = hrs(n), r = phOf(n).rate;
+      const k = holidayKey(n), h = eff(n), r = phOf(n).rate;
       const t = k === 'mai1' ? 100 : P.ferMaj;
       ferPay += (h * r * t) / 100;
       ferLines.push(`${k === 'mai1' ? '1er mai' : `${JOURS[wd(n)]} ${DD(n)} férié`} : ${num(h)} h × ${eur(r)} × ${num(t)} %`);
     }
-    const pay = mens - ded + cpPay + majPay + ferPay;
-    const workedH = garde.reduce((a, n) => a + hrs(n), 0);
-    const workedVal = garde.reduce((a, n) => a + hrs(n) * phOf(n).rate + (majOf[n] || 0) * (phOf(n).rateS - phOf(n).rate), 0);
+    const pay = mens - ded - adaptDed + cpPay + majPay + ferPay + compPay;
+    const workedH = garde.reduce((a, n) => a + eff(n), 0);
+    const workedVal = garde.reduce((a, n) => a + eff(n) * phOf(n).rate + (majOf[n] || 0) * (phOf(n).rateS - phOf(n).rate), 0);
     const fer = inR.filter((n) => isHolC(n) && !isVac(n));
     const ferH = fer.reduce((a, n) => a + hrs(n), 0);
 
     // Acquisition des congés : semaines travaillées (fériés et congés pris assimilés)
     let w = pris / 6;
-    for (const n of garde.concat(fer)) w += hrs(n) / phOf(n).H;
+    for (const n of garde) w += eff(n) / phOf(n).H;
+    for (const n of fer) w += hrs(n) / phOf(n).H;
     acqW[p] = (acqW[p] || 0) + w;
     paid[p] = (paid[p] || 0) + pay;
     for (const x of parts) {
       regAcc[x.k].due += x.mine.reduce((a, n) => a + (dueOf[n] || 0), 0);
-      regAcc[x.k].paid += x.ph.rate ? x.mens / x.ph.rate : 0;
+      regAcc[x.k].paid += (x.ph.rate ? (x.mens - x.aDed) / x.ph.rate : 0) + x.compH;
     }
 
     const main = parts.length ? parts[parts.length - 1] : { ph: PH[0], schedH: 0, inH: 0 };
-    const extraLines = (majH ? [`${num(majH)} h au-delà de 45 h × ${majRates.length === 1 ? eur(majRates[0]) : 'taux majoré'}`] : []).concat(ferLines);
+    const compLines = parts.filter((x) => x.compH > 1e-9).map((x) => `${num(x.compH)} h complémentaires (adaptation) × ${eur(x.ph.rate)}`);
+    const extraLines = compLines.concat(majH ? [`${num(majH)} h au-delà de 45 h × ${majRates.length === 1 ? eur(majRates[0]) : 'taux majoré'}`] : [], ferLines);
     rows.push({
       m0, y, mo, p,
       schedH: parts.reduce((a, x) => a + (parts.length > 1 ? x.inH : x.schedH), 0),
       partial: mensDet.length > 0, mensDet: mensDet.join(' + '),
-      mens, ded, dedDet: dedDet.join(' + '), unpaidH, unpaidTxt: daysText(unpaid), cpPay, cpTxt,
-      majH, majPay, ferPay, extraPay: majPay + ferPay, extraLines,
+      mens, ded, dedDet: dedDet.join(' + '), adaptDed, adaptDet, adaptH, adaptMiss, adaptDays, unpaidH, unpaidTxt: daysText(unpaid), cpPay, cpTxt,
+      majH, majPay, ferPay, compH, compPay, extraPay: majPay + ferPay + compPay, extraLines,
       pay, gardeDays: garde.length, workedH, workedVal, ferH,
       rateTxt: parts.length === 1 ? eur(main.ph.rate) : 'taux du planning', dpw: main.ph.dpw,
       vacDays: inR.filter(isVac).length, vacTxt, acq: (w * 2.5) / 4, bankBefore, pris, coveredH,

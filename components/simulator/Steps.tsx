@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import {
-  FERIES, WEEKDAYS, eur, hm, slotHours, toN, toS, weekHours,
+  DD, FERIES, JOURS, M, MOIS, WEEKDAYS, adaptDays, adaptPrefill, eur, fmtDate, hm, slotHours, toN, toS, wd, weekHours,
   type Analysis, type FormState, type Params, type WeekPlan,
 } from '@/lib/engine';
 import WeekGrid from './WeekGrid';
@@ -133,6 +133,7 @@ function StepPlanning({ s, set }: StepProps) {
             : 'Votre planning ne dépasse pas 45 h : aucune heure majorée.'}
         </span>
       </div>
+      <AdaptBox s={s} set={set} />
       <div className={'opt' + (s.chg.on ? ' on' : '')}>
         <label className="opt-h">
           <input type="checkbox" role="switch" className="switch" id="chgOn" checked={s.chg.on} onChange={(e) => setChg({ on: e.target.checked })} />
@@ -154,6 +155,73 @@ function StepPlanning({ s, set }: StepProps) {
       )}
       </div>
     </>
+  );
+}
+
+/**
+ * Période d'adaptation : elle commence le premier jour du contrat.
+ * Le salaire mensualisé est dû dès ce jour ; les heures prévues mais non faites en sont déduites (art. 94).
+ */
+function AdaptBox({ s, set }: { s: FormState; set: (p: Patch) => void }) {
+  const a = s.adapt ?? { on: false, end: '', hours: {} };
+  const setA = (p: Partial<FormState['adapt']>) => set({ adapt: { ...a, ...p } });
+  const list = a.on ? adaptDays(s) : [];
+  const valOf = (d: { key: string; planned: number }) => a.hours[d.key] ?? d.planned;
+  const doneOf = (d: { key: string; planned: number }) => { const v = valOf(d); return Number.isFinite(v) ? Math.max(0, v) : d.planned; };
+  const planned = list.reduce((x, d) => x + d.planned, 0);
+  const done = list.reduce((x, d) => x + doneOf(d), 0);
+  // Bilan par semaine (lundi → dimanche) : heures manquantes déduites, heures en plus complémentaires
+  const weeks: Record<number, number> = {};
+  for (const d of list) { const mon = d.n - ((wd(d.n) + 6) % 7); weeks[mon] = (weeks[mon] || 0) + doneOf(d) - d.planned; }
+  const missing = Object.values(weeks).reduce((x, v) => x + Math.max(0, -v), 0);
+  const extra = Object.values(weeks).reduce((x, v) => x + Math.max(0, v), 0);
+  const toggle = (on: boolean) => {
+    if (!on) return setA({ on });
+    const S = toN(s.start);
+    // Par défaut : une semaine (jusqu'au cinquième jour)
+    const end = a.end && toN(a.end) >= S ? a.end : toS(S + 4);
+    const hours = Object.keys(a.hours || {}).length ? a.hours : adaptPrefill({ ...s, adapt: { on, end, hours: {} } });
+    setA({ on, end, hours });
+  };
+  return (
+    <div className={'opt' + (a.on ? ' on' : '')}>
+      <label className="opt-h">
+        <input type="checkbox" role="switch" className="switch" id="adaptOn" checked={a.on} onChange={(e) => toggle(e.target.checked)} />
+        <span>
+          <b>Une période d&apos;adaptation au début du contrat ?</b>
+          <small>Les premiers jours, l&apos;enfant est accueilli quelques heures seulement. Le salaire mensualisé est dû dès le premier jour : les heures non faites en sont déduites, les heures faites en plus sont payées en plus.</small>
+        </span>
+      </label>
+      {a.on && (
+        <div className="chg">
+          <div className="field">
+            <label htmlFor="adaptEnd">Fin de la période d&apos;adaptation</label>
+            <input type="date" id="adaptEnd" value={a.end} min={s.start} max={s.end} onChange={(e) => setA({ end: e.target.value })} />
+            <span className="hint">Elle commence le premier jour du contrat ({fmtDate(toN(s.start))}). Sa durée et ses horaires sont fixés au contrat.</span>
+          </div>
+          {list.length > 0 && (
+            <div className="field">
+              <span className="lbl" id="adapt-lbl">Heures réellement faites chaque jour</span>
+              <div className="adapt-list" role="group" aria-labelledby="adapt-lbl">
+                {list.map((d) => (
+                  <div className="adapt-row" key={d.key}>
+                    <label htmlFor={`ad${d.key}`}>{JOURS[wd(d.n)]} {DD(d.n)} {MOIS[M(d.n) - 1]}</label>
+                    <NumberInput id={`ad${d.key}`} value={valOf(d)} step={0.5} min={0}
+                      onChange={(v) => setA({ hours: { ...a.hours, [d.key]: v } })} suffix="h" />
+                    <span className="adapt-of">sur {hm(d.planned)}</span>
+                  </div>
+                ))}
+              </div>
+              <span className="hint">Le bilan se fait par semaine. Heures en moins : déduites du salaire mensualisé. Heures en plus : payées en plus au taux horaire (heures complémentaires, majorées au-delà de 45 h).</span>
+            </div>
+          )}
+          <div className="tot">
+            <span>{hm(done)} faites sur {hm(planned)} prévues</span>
+            <b>{[missing > 0.001 && `${hm(missing)} déduites`, extra > 0.001 && `${hm(extra)} en plus`].filter(Boolean).join(' · ') || 'Aucune déduction'}</b>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -290,6 +358,7 @@ export function stepError(k: number, s: FormState, P: Params): string | null {
     if (!(s.rate > 0)) return 'Indiquez le salaire horaire net.';
   }
   if (k === 1 && P.phases.some((ph) => !ph.H)) return `Cochez au moins un jour de garde avec ses horaires${s.chg.on ? ' dans chaque planning' : ''}.`;
+  if (k === 1 && s.adapt?.on && !P.adapt) return "La fin de la période d'adaptation doit tomber entre le début et la fin du contrat.";
   if (k === 2 && !(s.vacWeeks >= 5)) return 'Indiquez le nombre de semaines de congés par an.';
   return null;
 }

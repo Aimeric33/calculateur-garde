@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildParams, EXAMPLE, simulate, type FormState } from '@/lib/engine';
+import { adaptPrefill, buildParams, EXAMPLE, simulate, type FormState } from '@/lib/engine';
 
 const round = (x: number) => Math.round(x * 100) / 100;
 
@@ -16,6 +16,49 @@ describe('exemple par défaut (année incomplète, 44 semaines)', () => {
   it("garde les totaux de l'exemple (non-régression)", () => {
     expect(round(R.grand)).toBe(22462.56);
     expect(round(R.reg)).toBe(112);
+  });
+});
+
+describe("période d'adaptation (art. 94 : heures non faites déduites du salaire mensualisé)", () => {
+  // Deux semaines du 3 au 14 janvier 2028, accueil progressif : 1 h, 2 h, 3 h, 4 h 30, 6 h, puis le planning complet
+  const s: FormState = { ...EXAMPLE, adapt: { on: true, end: '2028-01-14', hours: {} } };
+  s.adapt.hours = adaptPrefill(s);
+  const R = simulate(buildParams(s), 'I');
+  const jan = R.rows[0];
+  it('propose un accueil progressif sur les jours prévus', () => {
+    expect(Object.values(s.adapt.hours)).toEqual([1, 2, 3, 4.5, 6, 9.5, 9.5, 4, 9.5, 9.5]);
+  });
+  it('déduit les heures non faites au prorata des heures prévues du mois', () => {
+    expect(jan.adaptMiss).toBe(25.5); // 84 h prévues − 58,5 h faites
+    expect(round(jan.adaptDed)).toBe(88.5); // 616 € × 25,5 h ÷ 177,5 h
+    expect(round(jan.pay)).toBe(527.5);
+    expect(jan.adaptH).toBe(58.5);
+  });
+  it('ne touche pas aux mois suivants', () => {
+    expect(round(R.rows[1].pay)).toBe(616);
+    expect(R.rows[1].adaptDed).toBe(0);
+  });
+  it("compte les heures faites pour l'acquisition des congés", () => {
+    const base = simulate(buildParams(EXAMPLE), 'I').rows[0];
+    expect(jan.acq).toBeLessThan(base.acq);
+  });
+});
+
+describe("adaptation avec plus d'heures que prévu (bilan par semaine)", () => {
+  const run = (hours: Record<string, number>) =>
+    simulate(buildParams({ ...EXAMPLE, adapt: { on: true, end: '2028-01-07', hours } }), 'I').rows[0];
+  it('paie les heures en plus comme heures complémentaires, au taux normal', () => {
+    const jan = run({ '2028-01-03': 12.5 }); // 45 h faites sur 42 h prévues
+    expect(jan.adaptDed).toBe(0);
+    expect(jan.compH).toBe(3);
+    expect(round(jan.compPay)).toBe(12); // 3 h × 4 €
+    expect(round(jan.pay)).toBe(628);
+  });
+  it('compense dans la semaine une journée plus courte et une plus longue', () => {
+    const jan = run({ '2028-01-03': 7.5, '2028-01-04': 11.5 }); // − 2 h puis + 2 h
+    expect(jan.adaptDed).toBe(0);
+    expect(jan.compH).toBe(0);
+    expect(round(jan.pay)).toBe(616);
   });
 });
 

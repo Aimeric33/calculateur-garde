@@ -38,7 +38,7 @@ export default function PrintSheet({ s, P, R }: { s: FormState; P: Params; R: Si
         <td className="n">{eur(c.workedVal)}<Det>{num(c.workedH)} h × {c.rateTxt}</Det></td>
         <td className="v">{c.vacDays ? <>{c.vacDays} j{c.vacTxt.map((t) => <Det key={t}>{t}</Det>)}</> : ''}</td>
         <td className="n">{num(c.acq)}</td><td className="n">{num(cumAcq)}</td><td className="n">{c.bankBefore ? num(c.bankBefore) : '0'}</td><td className="n b">{c.pris ? `${c.pris} j` : '—'}</td>
-        <td className="n">{eur(c.mens)}{c.partial && <Det>{c.mensDet}</Det>}</td>
+        <td className="n">{eur(c.mens)}{c.partial && <Det>{c.mensDet}</Det>}{c.adaptDed > 0.005 && <Det>− {eur(c.adaptDed)} adaptation : {c.adaptDet}</Det>}</td>
         <td className="n">{c.extraLines.length ? <>{c.extraPay > 0.005 ? `+ ${eur(c.extraPay)}` : '—'}{c.extraLines.map((t) => <Det key={t}>{t}</Det>)}</> : '—'}</td>
         <td className="n">{mid}</td><td className={`n b ${k}`}>{eur(c.pay)}</td><td className="n">{eur(ent)}</td><td className="n">{eur(c.pay + ent)}</td>
       </tr>,
@@ -68,6 +68,10 @@ export default function PrintSheet({ s, P, R }: { s: FormState; P: Params; R: Si
             </Fragment>
           );
         })}
+        {P.adapt && (() => {
+          const done = R.rows.reduce((a, r) => a + r.adaptH, 0), miss = R.rows.reduce((a, r) => a + r.adaptMiss, 0);
+          return <div style={{ gridColumn: 'span 2' }}><b>Période d&apos;adaptation</b>du {fmtDate(P.start)} au {fmtDate(P.adapt.end)} · {num(done)} h faites sur {num(done + miss)} h prévues, heures non faites déduites du salaire mensualisé (art. 94)</div>;
+        })()}
         <div><b>Congés</b>{s.vacWeeks} sem./an dont 5 de congés payés</div>
         <div><b>Entretien</b>{eur(P.ent)} / jour{P.meal > 0 && ` · repas ${eur(P.meal)} / jour`}</div>
       </div>
@@ -79,7 +83,7 @@ export default function PrintSheet({ s, P, R }: { s: FormState; P: Params; R: Si
           <tr>
             <th>Mois</th><th className="n">Jours de garde</th><th className="n">Heures faites × taux</th><th>Jours sans accueil</th>
             <th className="n">Acquis</th><th className="n">Cumul</th><th className="n">Disponibles</th><th className="n">Pris</th>
-            <th className={`n ${k}`}>Salaire mensualisé</th><th className={`n ${k}`}>Majorations</th>
+            <th className={`n ${k}`}>Salaire mensualisé</th><th className={`n ${k}`}>Heures en plus</th>
             <th className={`n ${k}`}>{C ? 'Retenue (jours de congés sans solde)' : 'Congés payés'}</th><th className={`n ${k}`}>À verser</th>
             <th className="n">Entretien et repas</th><th className="n">Total du mois</th>
           </tr>

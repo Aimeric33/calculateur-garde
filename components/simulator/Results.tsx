@@ -79,7 +79,7 @@ export function MonthTable({ R, P }: { R: SimResult; P: Params }) {
         <td>{r.vacDays > 0 && <>{r.vacDays} j{r.vacTxt.map((t) => <Det key={t}>{t}</Det>)}</>}</td>
         <td className="n">{num(r.acq)}</td><td className="n">{num(cumAcq)}</td><td className="n">{r.bankBefore ? num(r.bankBefore) : '0'}</td>
         <td className="n b">{r.pris ? `${r.pris} j` : '—'}</td>
-        <td className="n">{eur(r.mens)}{r.partial && <Det>{r.mensDet}</Det>}</td>
+        <td className="n">{eur(r.mens)}{r.partial && <Det>{r.mensDet}</Det>}{r.adaptDed > 0.005 && <Det>− {eur(r.adaptDed)} adaptation : {r.adaptDet}</Det>}</td>
         <td className="n"><ExtraCell r={r} /></td>
         <td className="n"><MiddleCell r={r} complete={C} /></td>
         <td className={`n b ${tcls}`}>{eur(r.pay)}</td>
@@ -113,7 +113,7 @@ export function MonthTable({ R, P }: { R: SimResult; P: Params }) {
           </tr>
           <tr>
             <th>Mois</th><th className="n">Jours de garde</th><th>Jours sans accueil</th><th className="n">Acquis</th><th className="n">Cumul</th><th className="n">Disponibles</th><th className="n">Pris</th>
-            <th className={`n ${cls}`}>Salaire mensualisé</th><th className={`n ${cls}`}>Majorations</th>
+            <th className={`n ${cls}`}>Salaire mensualisé</th><th className={`n ${cls}`}>Heures en plus</th>
             <th className={`n ${cls}`}>{C ? 'Retenue (jours de congés sans solde)' : 'Congés payés'}</th><th className={`n ${cls}`}>À verser</th>
             <th className="n">Entretien et repas</th><th className="n">Total du mois</th>
           </tr>

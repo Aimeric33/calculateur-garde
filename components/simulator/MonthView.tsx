@@ -41,11 +41,13 @@ export default function MonthView({ R, P }: { R: SimResult; P: Params }) {
     return { cum, periods };
   }, [rows]);
 
-  const max = Math.max(...rows.map((x) => x.pay + (C ? x.ded : 0)), R.full) || 1;
+  // Retenues du mois : congés sans solde (année complète) et heures non faites pendant l'adaptation
+  const cut = (x: MonthRow) => (C ? x.ded : 0) + x.adaptDed;
+  const max = Math.max(...rows.map((x) => x.pay + cut(x)), R.full) || 1;
   const pct = (v: number) => `${(Math.max(0, v) / max) * 100}%`;
   const hasExtra = rows.some((x) => x.extraPay > 0.005);
   const hasCp = rows.some((x) => x.cpPay > 0.005);
-  const hasDed = C && rows.some((x) => x.ded > 0.005);
+  const hasDed = rows.some((x) => cut(x) > 0.005);
   const many = rows.length > 24;
 
   const go = (k: number) => {
@@ -92,10 +94,10 @@ export default function MonthView({ R, P }: { R: SimResult; P: Params }) {
               style={{ '--h': pct(x.pay), '--d': k } as React.CSSProperties}
               onClick={() => go(k)}
             >
-              {C && x.ded > 0.005 && <i className="ded" style={{ height: pct(x.ded) }} />}
+              {cut(x) > 0.005 && <i className="ded" style={{ height: pct(cut(x)) }} />}
               {x.cpPay > 0.005 && <i className="cp" style={{ height: pct(x.cpPay) }} />}
               {x.extraPay > 0.005 && <i className="ex" style={{ height: pct(x.extraPay) }} />}
-              <i style={{ height: pct(x.mens - (C ? x.ded : 0)) }} />
+              <i style={{ height: pct(x.mens - cut(x)) }} />
             </button>
           ))}
           <span className="ref" style={{ bottom: pct(R.full) }}><b>{eur(R.full)} / mois</b></span>
@@ -128,6 +130,9 @@ export default function MonthView({ R, P }: { R: SimResult; P: Params }) {
           {/* Fiche de paie simplifiée */}
           <dl className="mv-slip">
             <div><dt>Salaire mensualisé{r.partial && <small>{r.mensDet}</small>}</dt><dd>{eur(r.mens, false)}</dd></div>
+            {r.adaptDed > 0.005 && (
+              <div><dt>Retenue · période d'adaptation<small>{hm(r.adaptH)} faites sur {r.adaptDays} jour{r.adaptDays > 1 ? 's' : ''} · {hm(r.adaptMiss)} non faites</small><small>{r.adaptDet}</small></dt><dd className="neg">− {eur(r.adaptDed)}</dd></div>
+            )}
             {r.extraLines.length > 0 && (
               <div><dt>Heures en plus{r.extraLines.map((t) => <small key={t}>{t}</small>)}</dt><dd className="pos">{r.extraPay > 0.005 ? `+ ${eur(r.extraPay)}` : '—'}</dd></div>
             )}
