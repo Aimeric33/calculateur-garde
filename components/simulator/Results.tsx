@@ -1,50 +1,15 @@
 'use client';
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { Fragment, useState } from 'react';
 import {
   MOISL, cpPaidText, eur, fmtDate, fmtPeriod, num, sgn,
   type MonthRow, type Params, type SimResult,
 } from '@/lib/engine';
+import MonthView from './MonthView';
 
 const Det = ({ children }: { children: React.ReactNode }) => <span className="det">{children}</span>;
 
-/**
- * Tableau défilant horizontalement, avec une seconde barre de défilement au-dessus.
- * Les deux barres restent synchronisées ; celle du haut n'apparaît que si le tableau dépasse.
- */
-function ScrollX({ children }: { children: React.ReactNode }) {
-  const top = useRef<HTMLDivElement>(null);
-  const body = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(0);
-  const [overflow, setOverflow] = useState(false);
-  useEffect(() => {
-    const b = body.current;
-    if (!b) return;
-    // Largeur du contenu de la barre du haut : même course de défilement que le tableau
-    const measure = () => {
-      const t = top.current;
-      setWidth(b.scrollWidth - b.clientWidth + (t?.clientWidth || b.clientWidth));
-      setOverflow(b.scrollWidth > b.clientWidth + 1);
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(b);
-    if (b.firstElementChild) ro.observe(b.firstElementChild);
-    if (top.current) ro.observe(top.current);
-    return () => ro.disconnect();
-  }, []);
-  // Chaque barre recopie la position de l'autre ; dès que les deux positions sont égales, plus rien ne bouge
-  const sync = (from: HTMLDivElement | null, to: HTMLDivElement | null) => {
-    if (from && to && Math.abs(to.scrollLeft - from.scrollLeft) >= 1) to.scrollLeft = from.scrollLeft;
-  };
-  return (
-    <div className="scrollx">
-      <div className="scrollx-top" ref={top} hidden={!overflow} aria-hidden="true" onScroll={() => sync(top.current, body.current)}>
-        <div style={{ width }} />
-      </div>
-      <div className="tablewrap" ref={body} onScroll={() => sync(body.current, top.current)}>{children}</div>
-    </div>
-  );
-}
+/** Tableau qui défile horizontalement quand il dépasse (barre de défilement native, en bas). */
+const ScrollX = ({ children }: { children: React.ReactNode }) => <div className="tablewrap">{children}</div>;
 
 /* ---------- Cartes de synthèse ---------- */
 export function SummaryCards({ R }: { R: SimResult }) {
@@ -111,7 +76,7 @@ export function MonthTable({ R, P }: { R: SimResult; P: Params }) {
       <tr key={r.m0}>
         <th>{MOISL[r.mo - 1]} {r.y}<span className="ph">{num(r.schedH)} h prévues</span></th>
         <td className="n">{r.gardeDays}</td>
-        <td>{r.vacDays > 0 && <span className="ph">{r.vacDays} j</span>}</td>
+        <td>{r.vacDays > 0 && <>{r.vacDays} j{r.vacTxt.map((t) => <Det key={t}>{t}</Det>)}</>}</td>
         <td className="n">{num(r.acq)}</td><td className="n">{num(cumAcq)}</td><td className="n">{r.bankBefore ? num(r.bankBefore) : '0'}</td>
         <td className="n b">{r.pris ? `${r.pris} j` : '—'}</td>
         <td className="n">{eur(r.mens)}{r.partial && <Det>{r.mensDet}</Det>}</td>
@@ -147,7 +112,7 @@ export function MonthTable({ R, P }: { R: SimResult; P: Params }) {
             <th colSpan={4} className={cls}>{C ? 'Année complète' : 'Année incomplète'}</th><th colSpan={2}></th>
           </tr>
           <tr>
-            <th>Mois</th><th className="n">Jours de garde</th><th>Congés</th><th className="n">Acquis</th><th className="n">Cumul</th><th className="n">Disponibles</th><th className="n">Pris</th>
+            <th>Mois</th><th className="n">Jours de garde</th><th>Jours sans accueil</th><th className="n">Acquis</th><th className="n">Cumul</th><th className="n">Disponibles</th><th className="n">Pris</th>
             <th className={`n ${cls}`}>Salaire mensualisé</th><th className={`n ${cls}`}>Majorations</th>
             <th className={`n ${cls}`}>{C ? 'Retenue (jours de congés sans solde)' : 'Congés payés'}</th><th className={`n ${cls}`}>À verser</th>
             <th className="n">Entretien et repas</th><th className="n">Total du mois</th>
@@ -253,7 +218,14 @@ export default function Results({ R, P, onPrint }: { R: SimResult; P: Params; on
       <div className="panes">
         {tab === 'mois' && (
           <section>
-            <MonthTable R={R} P={P} />
+            <MonthView R={R} P={P} />
+            <details className="opt mv-table">
+              <summary className="opt-h">
+                <span className="chev" aria-hidden="true"><svg viewBox="0 0 12 12" width="10" height="10"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
+                <span><b>Voir le tableau complet</b><small>Tous les mois sur une ligne chacun, avec les totaux par période. C&apos;est aussi ce tableau qui figure dans la version PDF.</small></span>
+              </summary>
+              <MonthTable R={R} P={P} />
+            </details>
           </section>
         )}
         {tab === 'cp' && (

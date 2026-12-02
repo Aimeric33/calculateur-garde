@@ -36,7 +36,7 @@ export default function PrintSheet({ s, P, R }: { s: FormState; P: Params; R: Si
         <th>{MOISL[c.mo - 1]} {c.y}<span className="ph">{num(c.schedH)} h prévues</span></th>
         <td className="n">{c.gardeDays}</td>
         <td className="n">{eur(c.workedVal)}<Det>{num(c.workedH)} h × {c.rateTxt}</Det></td>
-        <td className="v">{c.vacDays ? `${num(c.vacDays / c.dpw, 1)} sem.` : ''}</td>
+        <td className="v">{c.vacDays ? <>{c.vacDays} j{c.vacTxt.map((t) => <Det key={t}>{t}</Det>)}</> : ''}</td>
         <td className="n">{num(c.acq)}</td><td className="n">{num(cumAcq)}</td><td className="n">{c.bankBefore ? num(c.bankBefore) : '0'}</td><td className="n b">{c.pris ? `${c.pris} j` : '—'}</td>
         <td className="n">{eur(c.mens)}{c.partial && <Det>{c.mensDet}</Det>}</td>
         <td className="n">{c.extraLines.length ? <>{c.extraPay > 0.005 ? `+ ${eur(c.extraPay)}` : '—'}{c.extraLines.map((t) => <Det key={t}>{t}</Det>)}</> : '—'}</td>
@@ -77,7 +77,7 @@ export default function PrintSheet({ s, P, R }: { s: FormState; P: Params; R: Si
         <thead>
           <tr className="grp"><th colSpan={4}></th><th colSpan={4}>Congés payés · jours ouvrables</th><th colSpan={4} className={k}>Salaire</th><th colSpan={2}></th></tr>
           <tr>
-            <th>Mois</th><th className="n">Jours de garde</th><th className="n">Heures faites × taux</th><th>Congés</th>
+            <th>Mois</th><th className="n">Jours de garde</th><th className="n">Heures faites × taux</th><th>Jours sans accueil</th>
             <th className="n">Acquis</th><th className="n">Cumul</th><th className="n">Disponibles</th><th className="n">Pris</th>
             <th className={`n ${k}`}>Salaire mensualisé</th><th className={`n ${k}`}>Majorations</th>
             <th className={`n ${k}`}>{C ? 'Retenue (jours de congés sans solde)' : 'Congés payés'}</th><th className={`n ${k}`}>À verser</th>

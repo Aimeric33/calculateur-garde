@@ -57,7 +57,7 @@ export interface MonthRow {
   cpPay: number; cpTxt: string;
   majH: number; majPay: number; ferPay: number; extraPay: number; extraLines: string[];
   pay: number; gardeDays: number; workedH: number; workedVal: number; ferH: number;
-  rateTxt: string; dpw: number; vacDays: number; acq: number; bankBefore: number; pris: number; coveredH: number;
+  rateTxt: string; dpw: number; vacDays: number; vacTxt: string[]; acq: number; bankBefore: number; pris: number; coveredH: number;
   ent: number; meal: number;
 }
 
@@ -118,6 +118,13 @@ export function simulate(P: Params, F: Formula): SimResult {
     const m1 = dayOf(mo === 12 ? y + 1 : y, mo === 12 ? 1 : mo + 1, 1);
     const days: number[] = []; for (let n = m0; n < m1; n++) days.push(n);
     const inR = days.filter((n) => n >= S && n <= E && hrs(n) > 0);
+    // Dates des congés du mois, une ligne par période, limitées aux jours d'accueil prévus
+    const vacTxt = P.vac.flatMap((v) => {
+      const d = inR.filter((n) => n >= v.a && n <= v.b);
+      if (!d.length) return [];
+      const a = d[0], b = d[d.length - 1];
+      return [a === b ? `${DD(a)} ${MOIS[M(a) - 1]}` : `${DD(a)} → ${DD(b)} ${MOIS[M(b) - 1]}`];
+    });
 
     // Salaire mensualisé, au prorata pour chaque planning présent dans le mois
     const ks = [...new Set(days.filter((n) => n >= S && n <= E).map(phIdx))];
@@ -211,7 +218,7 @@ export function simulate(P: Params, F: Formula): SimResult {
       majH, majPay, ferPay, extraPay: majPay + ferPay, extraLines,
       pay, gardeDays: garde.length, workedH, workedVal, ferH,
       rateTxt: parts.length === 1 ? eur(main.ph.rate) : 'taux du planning', dpw: main.ph.dpw,
-      vacDays: inR.filter(isVac).length, acq: (w * 2.5) / 4, bankBefore, pris, coveredH,
+      vacDays: inR.filter(isVac).length, vacTxt, acq: (w * 2.5) / 4, bankBefore, pris, coveredH,
       ent: garde.length * P.ent, meal: garde.length * P.meal,
     });
 
