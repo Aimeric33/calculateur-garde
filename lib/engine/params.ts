@@ -1,6 +1,6 @@
 import { toN, toS, wd, M, Y, dayOf } from './dates';
 import { eur, hm, num } from './format';
-import type { HolidayKey } from './holidays';
+import { holidayKey, type HolidayKey } from './holidays';
 import { mkPhase, type CpMode, type Params, type Plan } from './simulate';
 
 /** Un jour du planning : [coché, arrivée, départ] */
@@ -66,24 +66,30 @@ function adaptParams(s: FormState): Params['adapt'] {
   return { end, hours };
 }
 
-/** Jours d'accueil prévus pendant l'adaptation, avec les heures prévues (planning de départ). */
+/**
+ * Jours possibles pendant l'adaptation (lundi → samedi, hors congés et fériés chômés), avec les heures
+ * prévues au planning de départ : 0 pour un jour hors planning, l'adaptation pouvant suivre un autre rythme.
+ */
 export function adaptDays(s: FormState): { n: number; key: string; planned: number }[] {
   const S = toN(s.start), end = toN(s.adapt?.end), E = toN(s.end);
   if (isNaN(S) || isNaN(end) || end < S) return [];
+  const vac = s.vac.map(([a, b]) => [toN(a), toN(b)]);
   const out: { n: number; key: string; planned: number }[] = [];
   for (let n = S; n <= Math.min(end, isNaN(E) ? end : E); n++) {
+    if (wd(n) === 0 || vac.some(([a, b]) => n >= a && n <= b)) continue;
+    const k = holidayKey(n);
+    if (k && !s.ferTrav.includes(k)) continue;
     const d = s.days[wd(n)];
-    const planned = d ? slotHours(d) : 0;
-    if (planned > 0) out.push({ n, key: toS(n), planned });
+    out.push({ n, key: toS(n), planned: d ? slotHours(d) : 0 });
   }
   return out;
 }
 
-/** Heures d'adaptation proposées au départ : accueil progressif (1 h, 2 h, demi-journée…) jusqu'au planning complet. */
+/** Heures d'adaptation proposées au départ : accueil progressif (1 h, 2 h, demi-journée…) sur les jours prévus. */
 export function adaptPrefill(s: FormState): Record<string, number> {
   const steps = [1, 2, 3, 4.5, 6];
   const hours: Record<string, number> = {};
-  adaptDays(s).forEach((d, i) => { hours[d.key] = Math.min(d.planned, steps[i] ?? d.planned); });
+  adaptDays(s).filter((d) => d.planned > 0).forEach((d, i) => { hours[d.key] = Math.min(d.planned, steps[i] ?? d.planned); });
   return hours;
 }
 

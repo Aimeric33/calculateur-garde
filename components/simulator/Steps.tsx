@@ -204,21 +204,23 @@ function AdaptBox({ s, set }: { s: FormState; set: (p: Patch) => void }) {
               <span className="lbl" id="adapt-lbl">Heures réellement faites chaque jour</span>
               <div className="adapt-list" role="group" aria-labelledby="adapt-lbl">
                 {list.map((d) => (
-                  <div className="adapt-row" key={d.key}>
+                  <div className={'adapt-row' + (d.planned ? '' : ' off')} key={d.key}>
                     <label htmlFor={`ad${d.key}`}>{JOURS[wd(d.n)]} {DD(d.n)} {MOIS[M(d.n) - 1]}</label>
                     <NumberInput id={`ad${d.key}`} value={valOf(d)} step={0.5} min={0}
                       onChange={(v) => setA({ hours: { ...a.hours, [d.key]: v } })} suffix="h" />
-                    <span className="adapt-of">sur {hm(d.planned)}</span>
+                    <span className="adapt-of">{d.planned ? `sur ${hm(d.planned)}` : 'non prévu'}</span>
                   </div>
                 ))}
               </div>
-              <span className="hint">Le bilan se fait par semaine. Heures en moins : déduites du salaire mensualisé. Heures en plus : payées en plus au taux horaire (heures complémentaires, majorées au-delà de 45 h).</span>
             </div>
           )}
           <div className="tot">
             <span>{hm(done)} faites sur {hm(planned)} prévues</span>
             <b>{[missing > 0.001 && `${hm(missing)} déduites`, extra > 0.001 && `${hm(extra)} en plus`].filter(Boolean).join(' · ') || 'Aucune déduction'}</b>
           </div>
+          {list.length > 0 && (
+            <span className="hint adapt-hint">Tous les jours sont proposés : l&apos;adaptation peut suivre un autre rythme que le planning. Le bilan se fait par semaine. Heures en moins : déduites du salaire mensualisé. Heures en plus : payées en plus au taux horaire (heures complémentaires, majorées au-delà de 45 h).</span>
+          )}
         </div>
       )}
     </div>

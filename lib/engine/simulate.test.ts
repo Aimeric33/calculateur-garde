@@ -62,6 +62,28 @@ describe("adaptation avec plus d'heures que prévu (bilan par semaine)", () => {
   });
 });
 
+describe('adaptation sur des jours hors planning (planning mardi et jeudi)', () => {
+  const days = { ...EXAMPLE.days, 1: [false, '08:30', '18:00'], 3: [false, '08:30', '12:30'], 5: [false, '08:30', '18:00'] } as FormState['days'];
+  const base: FormState = { ...EXAMPLE, days, adapt: { on: true, end: '2028-01-07', hours: {} } };
+  const run = (hours: Record<string, number>) => simulate(buildParams({ ...base, adapt: { ...base.adapt, hours } }), 'I').rows[0];
+  it('propose tous les jours de la semaine, accueil progressif sur les jours prévus', () => {
+    expect(adaptPrefill(base)).toEqual({ '2028-01-04': 1, '2028-01-06': 2 });
+  });
+  it('compte les heures faites le lundi et le mercredi dans le bilan de la semaine', () => {
+    const jan = run({ '2028-01-03': 2, '2028-01-04': 3, '2028-01-05': 4, '2028-01-06': 6 }); // 15 h sur 19 h
+    expect(jan.adaptMiss).toBe(4);
+    expect(jan.compH).toBe(0);
+    expect(jan.adaptH).toBe(15);
+    expect(jan.gardeDays).toBe(10); // 8 mardis et jeudis + lundi 3 et mercredi 5
+  });
+  it('paie en heures complémentaires ce qui dépasse les heures prévues', () => {
+    const jan = run({ '2028-01-03': 3, '2028-01-05': 5 }); // mardi et jeudi complets + 8 h
+    expect(jan.adaptDed).toBe(0);
+    expect(jan.compH).toBe(8);
+    expect(round(jan.compPay)).toBe(32);
+  });
+});
+
 describe('planning qui change et heures majorées (cas réel, année complète)', () => {
   const two = { 1: [false, '08:30', '18:00'], 2: [true, '08:30', '18:00'], 3: [false, '08:30', '18:00'], 4: [true, '08:30', '18:00'], 5: [false, '08:30', '18:00'], 6: [false, '08:30', '12:30'] } as FormState['days'];
   const full = { 1: [true, '08:30', '18:00'], 2: [true, '08:30', '18:00'], 3: [true, '08:30', '18:00'], 4: [true, '08:30', '18:00'], 5: [true, '08:30', '18:00'], 6: [false, '08:30', '12:30'] } as FormState['days'];

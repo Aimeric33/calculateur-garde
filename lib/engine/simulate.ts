@@ -93,7 +93,8 @@ export function simulate(P: Params, F: Formula): SimResult {
   const ferWorked = (n: number) => { const k = holidayKey(n); return !!k && P.ferTrav.includes(k); };
   const isHolC = (n: number) => isHoliday(n) && !ferWorked(n); // férié chômé
 
-  // Période d'adaptation (art. 94) : les heures réellement faites remplacent les heures prévues.
+  // Période d'adaptation (art. 94) : les heures réellement faites remplacent les heures prévues,
+  // y compris des jours absents du planning (l'adaptation peut suivre un autre rythme).
   // Bilan par semaine (lundi → dimanche) : s'il manque des heures, elles sont déduites du salaire
   // mensualisé ; s'il y en a plus que prévu, ce sont des heures complémentaires payées en plus
   // au taux normal jusqu'à 45 h (au-delà, heures majorées, comptées plus bas).
@@ -101,7 +102,7 @@ export function simulate(P: Params, F: Formula): SimResult {
   const inAdapt = (n: number) => !!AD && n >= S && n <= AD.end && !isVac(n) && !isHolC(n);
   const eff = (n: number) => {
     const h = hrs(n);
-    if (h <= 0 || !inAdapt(n)) return h;
+    if (!inAdapt(n)) return h;
     const v = AD!.hours[n];
     return v === undefined || !Number.isFinite(v) ? h : Math.max(0, v);
   };
@@ -112,7 +113,7 @@ export function simulate(P: Params, F: Formula): SimResult {
     for (let mon = mon0; mon <= AD.end; mon += 7) {
       let Pw = 0, Dw = 0, last = NaN;
       for (let n = Math.max(mon, S); n <= Math.min(mon + 6, E); n++) {
-        if (hrs(n) <= 0 || isVac(n) || isHolC(n)) continue;
+        if ((hrs(n) <= 0 && eff(n) <= 0) || isVac(n) || isHolC(n)) continue;
         Pw += hrs(n); Dw += eff(n);
         if (inAdapt(n)) last = n;
       }
@@ -151,6 +152,8 @@ export function simulate(P: Params, F: Formula): SimResult {
     const m1 = dayOf(mo === 12 ? y + 1 : y, mo === 12 ? 1 : mo + 1, 1);
     const days: number[] = []; for (let n = m0; n < m1; n++) days.push(n);
     const inR = days.filter((n) => n >= S && n <= E && hrs(n) > 0);
+    // Jours d'accueil réels : jours prévus, plus les jours hors planning faits pendant l'adaptation
+    const act = days.filter((n) => n >= S && n <= E && (hrs(n) > 0 || eff(n) > 0));
     // Dates des congés du mois, une ligne par période, limitées aux jours d'accueil prévus
     const vacTxt = P.vac.flatMap((v) => {
       const d = inR.filter((n) => n >= v.a && n <= v.b);
@@ -164,7 +167,7 @@ export function simulate(P: Params, F: Formula): SimResult {
     const parts = ks.map((k) => {
       const ph = PH[k];
       const schedH = days.reduce((a, n) => a + (ph.plan[wd(n)] || 0), 0);
-      const mine = inR.filter((n) => phIdx(n) === k);
+      const mine = act.filter((n) => phIdx(n) === k);
       const inH = mine.reduce((a, n) => a + hrs(n), 0);
       // Heures prévues mais non faites pendant l'adaptation, retenues au même taux qu'une absence (art. 111)
       const missH = mine.reduce((a, n) => a + (missOf[n] || 0), 0);
@@ -179,7 +182,7 @@ export function simulate(P: Params, F: Formula): SimResult {
     const compH = parts.reduce((a, x) => a + x.compH, 0);
     const compPay = parts.reduce((a, x) => a + x.compPay, 0);
     const adaptDet = parts.filter((x) => x.missH > 0).map((x) => `${eur(x.ph.full!)} × ${num(x.missH)} h non faites / ${num(x.schedH)} h`).join(' + ');
-    const adaptDaysL = inR.filter(inAdapt);
+    const adaptDaysL = act.filter(inAdapt);
     const adaptH = adaptDaysL.reduce((a, n) => a + eff(n), 0);
     const adaptDays = adaptDaysL.filter((n) => eff(n) > 0).length;
     const p = periodOf(Math.max(m0, S));
@@ -227,7 +230,7 @@ export function simulate(P: Params, F: Formula): SimResult {
     }
 
     // Jours de garde, heures majorées et jours fériés travaillés
-    const garde = inR.filter((n) => !isVac(n) && !isHolC(n) && eff(n) > 0);
+    const garde = act.filter((n) => !isVac(n) && !isHolC(n) && eff(n) > 0);
     const majH = garde.reduce((a, n) => a + (majOf[n] || 0), 0);
     const majPay = garde.reduce((a, n) => a + (majOf[n] || 0) * phOf(n).rateS, 0);
     const majRates = [...new Set(garde.filter((n) => majOf[n]).map((n) => phOf(n).rateS))];
