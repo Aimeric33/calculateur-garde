@@ -57,7 +57,6 @@ function ExtraCell({ r }: { r: MonthRow }) {
 
 export function MonthTable({ R, P }: { R: SimResult; P: Params }) {
   const C = R.F === 'C';
-  const cls = C ? 'gc' : 'gi', tcls = C ? 'c' : 'i';
   const body: React.ReactNode[] = [];
   let cumAcq = 0, curP: number | null = null;
   let sub = { pay: 0, ent: 0, tot: 0 };
@@ -65,7 +64,7 @@ export function MonthTable({ R, P }: { R: SimResult; P: Params }) {
     <tr className="sub" key={`s${p}`}>
       <th colSpan={3}>Total {fmtPeriod(p, P.start, P.end)}</th>
       <td className="n" colSpan={4}>{num(cumAcq)} j{R.closed[p] ? ` → ${R.closed[p].days} j acquis` : ''}</td>
-      <td colSpan={3}></td><td className="n">{eur(sub.pay)}</td><td className="n">{eur(sub.ent)}</td><td className="n">{eur(sub.tot)}</td>
+      <td colSpan={3}></td><td className="n">{eur(sub.pay)}</td><td className="n">{eur(sub.ent)}</td><td className="n hl">{eur(sub.tot)}</td>
     </tr>
   );
   R.rows.forEach((r, i) => {
@@ -82,8 +81,8 @@ export function MonthTable({ R, P }: { R: SimResult; P: Params }) {
         <td className="n">{eur(r.mens)}{r.partial && <Det>{r.mensDet}</Det>}{r.adaptDed > 0.005 && <Det>− {eur(r.adaptDed)} adaptation : {r.adaptDet}</Det>}</td>
         <td className="n"><ExtraCell r={r} /></td>
         <td className="n"><MiddleCell r={r} complete={C} /></td>
-        <td className={`n b ${tcls}`}>{eur(r.pay)}</td>
-        <td className="n">{eur(ent)}</td><td className="n">{eur(tot)}</td>
+        <td className="n">{eur(r.pay)}</td>
+        <td className="n">{eur(ent)}</td><td className="n hl">{eur(tot)}</td>
       </tr>,
     );
     sub.pay += r.pay; sub.ent += ent; sub.tot += tot;
@@ -91,7 +90,7 @@ export function MonthTable({ R, P }: { R: SimResult; P: Params }) {
   if (curP !== null) body.push(subRow(curP));
   const endRow = (t: string, v: number) => (
     <tr className="end" key={t}>
-      <th colSpan={10}>{t}</th><td className={`n b ${tcls}`}>{eur(v)}</td><td></td><td className="n">{eur(v)}</td>
+      <th colSpan={10}>{t}</th><td className="n">{eur(v)}</td><td></td><td className="n hl">{eur(v)}</td>
     </tr>
   );
   body.push(endRow('Fin de contrat · congés payés non pris', R.iccp));
@@ -100,7 +99,7 @@ export function MonthTable({ R, P }: { R: SimResult; P: Params }) {
   const entTot = R.rows.reduce((a, r) => a + r.ent + r.meal, 0);
   body.push(
     <tr className="total" key="total">
-      <th colSpan={10}>Total du contrat</th><td className="n">{eur(R.grand)}</td><td className="n">{eur(entTot)}</td><td className="n">{eur(R.grand + entTot)}</td>
+      <th colSpan={10}>Total du contrat</th><td className="n">{eur(R.grand)}</td><td className="n">{eur(entTot)}</td><td className="n hl">{eur(R.grand + entTot)}</td>
     </tr>,
   );
   return (
@@ -109,13 +108,13 @@ export function MonthTable({ R, P }: { R: SimResult; P: Params }) {
         <thead>
           <tr className="grp">
             <th colSpan={3}></th><th colSpan={4}>Congés payés · jours ouvrables</th>
-            <th colSpan={4} className={cls}>{C ? 'Année complète' : 'Année incomplète'}</th><th colSpan={2}></th>
+            <th colSpan={4} className="b">{C ? 'Année complète' : 'Année incomplète'}</th><th colSpan={2}></th>
           </tr>
           <tr>
             <th>Mois</th><th className="n">Jours de garde</th><th>Jours sans accueil</th><th className="n">Acquis</th><th className="n">Cumul</th><th className="n">Disponibles</th><th className="n">Pris</th>
-            <th className={`n ${cls}`}>Salaire mensualisé</th><th className={`n ${cls}`}>Heures en plus</th>
-            <th className={`n ${cls}`}>{C ? 'Retenue (jours de congés sans solde)' : 'Congés payés'}</th><th className={`n ${cls}`}>À verser</th>
-            <th className="n">Entretien et repas</th><th className="n">Total du mois</th>
+            <th className="n">Salaire mensualisé</th><th className="n">Heures en plus</th>
+            <th className="n">{C ? 'Retenue (jours de congés sans solde)' : 'Congés payés'}</th><th className="n">À verser</th>
+            <th className="n">Entretien et repas</th><th className="n hl">Total du mois</th>
           </tr>
         </thead>
         <tbody>{body}</tbody>
@@ -213,7 +212,6 @@ export default function Results({ R, P, onPrint }: { R: SimResult; P: Params; on
           <button key={k} type="button" className="tab" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{l}</button>
         ))}
       </div>
-        <button type="button" className="btn copper" onClick={onPrint}>Imprimer ou enregistrer en PDF</button>
       </div>
       <div className="panes">
         {tab === 'mois' && (
@@ -222,7 +220,11 @@ export default function Results({ R, P, onPrint }: { R: SimResult; P: Params; on
             <details className="opt mv-table">
               <summary className="opt-h">
                 <span className="chev" aria-hidden="true"><svg viewBox="0 0 12 12" width="10" height="10"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
-                <span><b>Voir le tableau complet</b><small>Tous les mois sur une ligne chacun, avec les totaux par période. C&apos;est aussi ce tableau qui figure dans la version PDF.</small></span>
+                <span>
+                  <b>Voir le tableau complet</b><small>Tous les mois sur une ligne chacun, avec les totaux par période.</small>
+                  {/* Dans le résumé pour rester visible tableau replié ; le clic n'ouvre pas le tableau */}
+                  <button type="button" className="btn copper mv-print" onClick={(e) => { e.preventDefault(); e.stopPropagation(); onPrint(); }}>Imprimer ou enregistrer en PDF</button>
+                </span>
               </summary>
               <MonthTable R={R} P={P} />
             </details>

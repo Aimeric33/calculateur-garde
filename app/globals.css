@@ -151,9 +151,8 @@ table.grid{border-collapse:collapse;width:100%;font-size:13px;font-variant-numer
 table.grid th,table.grid td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 table.grid thead th{font-size:11.5px;font-weight:500;color:var(--muted);background:var(--surface);position:sticky;top:0;vertical-align:bottom}
 table.grid thead tr.grp th{text-transform:uppercase;letter-spacing:.05em;font-size:11px;border-bottom:none;padding-bottom:2px}
-.gc{color:var(--comp)!important;background:var(--comp-soft)!important}
-.gi{color:var(--inc)!important;background:var(--inc-soft)!important}
-td.c{background:var(--comp-soft)} td.i{background:var(--inc-soft)}
+table.grid .hl{font-weight:600;color:var(--navy);background:var(--navy-soft)} table.grid thead th.hl{color:var(--navy)}
+table.grid thead tr.grp th.b{font-weight:600;color:var(--navy)}
 tbody th{font-weight:500;white-space:nowrap}
 .ph{display:block;font-size:11.5px;color:var(--muted);font-weight:400}
 .det{display:block;font-size:11px;color:var(--muted);font-family:var(--f-body);white-space:nowrap;margin-top:2px;font-weight:400}
@@ -191,6 +190,8 @@ table.calc tr.win td{font-weight:600;color:var(--copper);border-bottom:none}
 .sheet thead tr.grp th{border-bottom:none;text-transform:uppercase;letter-spacing:.05em;font-size:6.6pt;padding-bottom:.3mm}
 .sheet .pc{background:#edf2f9;color:#2f4f80} .sheet td.pc{color:#1b1f24}
 .sheet .pi{background:#e9f5f1;color:#19695a} .sheet td.pi{color:#1b1f24}
+.sheet table td.hl,.sheet table th.hl{background:#edf2f9;font-weight:700}
+.sheet thead tr.grp th.b{color:#1b2440}
 .sheet tbody th{font-weight:600;white-space:nowrap}
 .sheet .ph{display:block;font-weight:400;color:#6b7682;font-size:6.6pt}
 .sheet .det{display:block;font-size:6.4pt;color:#6b7682;white-space:nowrap;font-weight:400;font-family:var(--f-body)}
@@ -762,6 +763,8 @@ button.mv-period:hover{border-color:var(--navy)}
 .mv-table{background:var(--surface);min-width:0}
 .mv-table[open]{background:var(--sunk)}
 .mv-table .tablewrap{margin:0 16px 16px}
+.mv-print{justify-self:start;margin-top:10px;cursor:pointer}
+@media (max-width:520px){.mv-print{justify-self:stretch}}
 
 @media (max-width:720px){
   .mv-body{grid-template-columns:minmax(0,1fr)}

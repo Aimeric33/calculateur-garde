@@ -21,7 +21,7 @@ export default function PrintSheet({ s, P, R }: { s: FormState; P: Params; R: Si
     <tr className="sub" key={`s${p}`}>
       <td colSpan={2}>Total {fmtPeriod(p, P.start, P.end)}</td><td className="n">{eur(sub.H)}</td><td></td>
       <td className="n" colSpan={4}>{num(cumAcq)} j{R.closed[p] ? ` → ${R.closed[p].days} j acquis` : R.cur ? ` → ${R.cur.days} j acquis` : ''}</td>
-      <td className={`n ${k}`} colSpan={4}>{eur(sub.S)}</td><td className="n">{eur(sub.E)}</td><td className="n">{eur(sub.S + sub.E)}</td>
+      <td className="n" colSpan={4}>{eur(sub.S)}</td><td className="n">{eur(sub.E)}</td><td className="n hl">{eur(sub.S + sub.E)}</td>
     </tr>
   );
   for (const c of R.rows) {
@@ -40,14 +40,14 @@ export default function PrintSheet({ s, P, R }: { s: FormState; P: Params; R: Si
         <td className="n">{num(c.acq)}</td><td className="n">{num(cumAcq)}</td><td className="n">{c.bankBefore ? num(c.bankBefore) : '0'}</td><td className="n b">{c.pris ? `${c.pris} j` : '—'}</td>
         <td className="n">{eur(c.mens)}{c.partial && <Det>{c.mensDet}</Det>}{c.adaptDed > 0.005 && <Det>− {eur(c.adaptDed)} adaptation : {c.adaptDet}</Det>}</td>
         <td className="n">{c.extraLines.length ? <>{c.extraPay > 0.005 ? `+ ${eur(c.extraPay)}` : '—'}{c.extraLines.map((t) => <Det key={t}>{t}</Det>)}</> : '—'}</td>
-        <td className="n">{mid}</td><td className={`n b ${k}`}>{eur(c.pay)}</td><td className="n">{eur(ent)}</td><td className="n">{eur(c.pay + ent)}</td>
+        <td className="n">{mid}</td><td className="n">{eur(c.pay)}</td><td className="n">{eur(ent)}</td><td className="n hl">{eur(c.pay + ent)}</td>
       </tr>,
     );
     sub.H += c.workedVal; sub.S += c.pay; sub.E += ent;
   }
   if (curP !== null) rows.push(subRow(curP));
   const endRow = (t: string, v: number) => (
-    <tr key={t}><th colSpan={8}>{t}</th><td colSpan={3}></td><td className={`n b ${k}`}>{eur(v)}</td><td></td><td className="n">{eur(v)}</td></tr>
+    <tr key={t}><th colSpan={8}>{t}</th><td colSpan={3}></td><td className="n">{eur(v)}</td><td></td><td className="n hl">{eur(v)}</td></tr>
   );
   const entTot = R.rows.reduce((a, x) => a + x.ent + x.meal, 0);
   const prisTxt = (p: number) => R.rows.filter((x) => x.pris && x.p === p + 1).map((x) => `${MOIS[x.mo - 1]} ${x.y} : ${x.pris} j`).join(' · ');
@@ -79,13 +79,13 @@ export default function PrintSheet({ s, P, R }: { s: FormState; P: Params; R: Si
       <h2>Mois par mois</h2>
       <table>
         <thead>
-          <tr className="grp"><th colSpan={4}></th><th colSpan={4}>Congés payés · jours ouvrables</th><th colSpan={4} className={k}>Salaire</th><th colSpan={2}></th></tr>
+          <tr className="grp"><th colSpan={4}></th><th colSpan={4}>Congés payés · jours ouvrables</th><th colSpan={4} className="b">Salaire</th><th colSpan={2}></th></tr>
           <tr>
             <th>Mois</th><th className="n">Jours de garde</th><th className="n">Heures faites × taux</th><th>Jours sans accueil</th>
             <th className="n">Acquis</th><th className="n">Cumul</th><th className="n">Disponibles</th><th className="n">Pris</th>
-            <th className={`n ${k}`}>Salaire mensualisé</th><th className={`n ${k}`}>Heures en plus</th>
-            <th className={`n ${k}`}>{C ? 'Retenue (jours de congés sans solde)' : 'Congés payés'}</th><th className={`n ${k}`}>À verser</th>
-            <th className="n">Entretien et repas</th><th className="n">Total du mois</th>
+            <th className="n">Salaire mensualisé</th><th className="n">Heures en plus</th>
+            <th className="n">{C ? 'Retenue (jours de congés sans solde)' : 'Congés payés'}</th><th className="n">À verser</th>
+            <th className="n">Entretien et repas</th><th className="n hl">Total du mois</th>
           </tr>
         </thead>
         <tbody>
@@ -93,7 +93,7 @@ export default function PrintSheet({ s, P, R }: { s: FormState; P: Params; R: Si
           {endRow('Fin de contrat · indemnité compensatrice de congés payés', R.iccp)}
           {!C && endRow('Fin de contrat · régularisation des heures', R.reg)}
           {endRow('Fin de contrat · indemnité de rupture', R.rupture)}
-          <tr className="total"><th colSpan={8}>Total du contrat · {fmtDate(P.start)} → {fmtDate(P.end)}</th><td colSpan={3}></td><td className={`n ${k}`}>{eur(R.grand)}</td><td className="n">{eur(entTot)}</td><td className="n">{eur(R.grand + entTot)}</td></tr>
+          <tr className="total"><th colSpan={8}>Total du contrat · {fmtDate(P.start)} → {fmtDate(P.end)}</th><td colSpan={3}></td><td className="n">{eur(R.grand)}</td><td className="n">{eur(entTot)}</td><td className="n hl">{eur(R.grand + entTot)}</td></tr>
         </tbody>
       </table>
 
