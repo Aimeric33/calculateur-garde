@@ -16,7 +16,7 @@ export function Logo({ size = 24 }: { size?: number }) {
 
 const LINKS = [
   { href: '/#calcul', label: 'Ce qui est calculé' },
-  { href: '/#fonctionnement', label: 'Comment ça marche' },
+  { href: '/#fonctionnement', label: 'Comment fonctionne le calcul ?' },
   { href: '/#faq', label: 'Questions' },
 ];
 
@@ -62,7 +62,7 @@ export default function SiteHeader() {
               <Link key={l.href} href={l.href} onClick={close}>{l.label}</Link>
             ))}
           </nav>
-          <Link href="/simulateur/" className="btn primary big head-cta" onClick={close}>Faire une simulation</Link>
+          <Link href="/simulateur/" className="btn primary big head-cta" onClick={close}>Simuler le salaire gratuitement</Link>
         </div>
       </div>
     </header>

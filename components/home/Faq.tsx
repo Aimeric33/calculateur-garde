@@ -8,6 +8,14 @@ import { useId, useState } from 'react';
  * et ouvrir une question referme les autres (close-siblings = true).
  * Les réponses restent dans le HTML (référencement), seulement repliées.
  */
+/**
+ * Mots à trait d'union (« calcule-t-il », « au-delà ») gardés sur une seule ligne,
+ * et espace insécable devant « : » et « ? » pour qu'ils ne commencent jamais une ligne.
+ */
+const noBreak = (t: string) =>
+  t.replace(/ ([:?!;])/g, ' $1')
+    .split(/(\S+-\S+)/).map((w, i) => (i % 2 ? <span key={i} style={{ whiteSpace: 'nowrap' }}>{w}</span> : w));
+
 export default function Faq({ items }: { items: { q: string; a: string }[] }) {
   const [open, setOpen] = useState<number | null>(null);
   const id = useId();
@@ -27,7 +35,7 @@ export default function Faq({ items }: { items: { q: string; a: string }[] }) {
                   aria-controls={`${id}-${k}`}
                   onClick={() => setOpen(active ? null : k)}
                 >
-                  <span>{f.q}</span>
+                  <span>{noBreak(f.q)}</span>
                   <span className="qa-icon" aria-hidden="true">
                     <svg viewBox="0 0 12 12" width="12" height="12"><path d="M6 1.5v9M1.5 6h9" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>
                   </span>

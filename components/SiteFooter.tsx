@@ -8,13 +8,13 @@ export default function SiteFooter() {
       <div className="in">
         <div className="f-brand">
           <Link href="/" className="brand"><Logo size={20} /> {SITE.name}</Link>
-          <p>Simulation indicative fondée sur la convention collective des particuliers employeurs (IDCC 3239). Aucune donnée n&apos;est envoyée : tout reste dans votre navigateur.</p>
+          <p>Calculateur gratuit du salaire d&apos;une assistante maternelle : mensualisation, congés payés, indemnités d&apos;entretien et fin de contrat, selon la convention collective IDCC 3239. Résultats indicatifs, calculés dans votre navigateur.</p>
         </div>
         <nav className="f-col" aria-label="Simulateur">
           <b>Simulateur</b>
-          <Link href="/simulateur/">Faire une simulation</Link>
+          <Link href="/simulateur/">Simuler le salaire gratuitement</Link>
           <Link href="/#calcul">Ce qui est calculé</Link>
-          <Link href="/#fonctionnement">Comment ça marche</Link>
+          <Link href="/#fonctionnement">Comment fonctionne le calcul ?</Link>
           <Link href="/#faq">Questions fréquentes</Link>
         </nav>
         <nav className="f-col" aria-label="Informations">

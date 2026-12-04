@@ -1,4 +1,4 @@
-# Simulateur Nounou
+# Nounou Calculette
 
 Simulateur gratuit du salaire d'une assistante maternelle agréée (convention collective IDCC 3239) :
 salaire mensualisé en année complète ou incomplète, congés payés, heures majorées, jours fériés,

@@ -11,7 +11,7 @@ const body = Inter({ subsets: ['latin'], weight: ['400', '500', '600'], variable
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
-  title: { default: `${SITE.name} · ${SITE.tagline}`, template: `%s · ${SITE.name}` },
+  title: { default: `${SITE.name} | ${SITE.tagline}`, template: `%s | ${SITE.name}` },
   description: SITE.description,
   openGraph: { type: 'website', locale: 'fr_FR', siteName: SITE.name, title: SITE.name, description: SITE.description },
   robots: { index: true, follow: true },

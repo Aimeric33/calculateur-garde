@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
 import Simulator from '@/components/simulator/Simulator';
+import { SITE } from '@/lib/site';
 
 export const metadata: Metadata = {
-  title: 'Simulateur de salaire',
-  description:
-    "Calculez le salaire mensualisé d'une assistante maternelle, les congés payés, les heures majorées, les jours fériés et la fin de contrat, mois par mois.",
+  title: { absolute: `${SITE.name} | ${SITE.tagline}` },
+  description: SITE.description,
   alternates: { canonical: '/simulateur/' },
 };
 

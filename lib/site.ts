@@ -1,8 +1,8 @@
-/** Identité du site — nom provisoire, à remplacer une fois le nom choisi. */
+/** Identité du site. */
 export const SITE = {
-  name: 'Simulateur Nounou',
-  tagline: 'Le salaire de votre assistante maternelle, mois par mois',
+  name: 'Nounou Calculette',
+  tagline: 'Calculateur salaire assistante maternelle gratuit',
   url: 'https://www.exemple.fr', // à remplacer par le nom de domaine
   description:
-    "Simulez gratuitement le salaire d'une assistante maternelle : mensualisation, année complète ou incomplète, congés payés, heures majorées, jours fériés et fin de contrat, mois par mois.",
+    "Calculez gratuitement le salaire mensualisé de votre assmat mois par mois : congés payés, heures majorées, indemnités et fin de contrat. Conforme IDCC 3239.",
 };

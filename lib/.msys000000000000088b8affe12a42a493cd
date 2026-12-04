@@ -1,0 +1,8 @@
+/** Identité du site. */
+export const SITE = {
+  name: 'Nounou Calculette',
+  tagline: 'Le salaire de votre assistante maternelle, mois par mois',
+  url: 'https://www.exemple.fr', // à remplacer par le nom de domaine
+  description:
+    "Simulez gratuitement le salaire d'une assistante maternelle : mensualisation, année complète ou incomplète, congés payés, heures majorées, jours fériés et fin de contrat, mois par mois.",
+};
