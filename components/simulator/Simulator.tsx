@@ -102,7 +102,6 @@ export default function Simulator() {
   return (
     <div className="wrap sim" ref={topRef}>
       <header className="top">
-        <span className="eyebrow">Simulateur</span>
         <h1>Simulateur salaire <em>assistante maternelle</em></h1>
         {view.mode === 'form' && <p className="lead">Quatre étapes pour décrire le contrat, puis le salaire mois par mois. Les champs sont préremplis avec un exemple : remplacez-les par les informations de votre contrat.</p>}
         {view.mode === 'results' && (

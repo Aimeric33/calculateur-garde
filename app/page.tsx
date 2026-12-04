@@ -129,7 +129,6 @@ export default function Home() {
       <section className="hero">
         <div className="shell">
           <div className="hero-copy">
-            <span className="eyebrow">Simulateur gratuit · convention IDCC 3239</span>
             <h1>Le salaire de votre assistante maternelle, <em>calculé mois par mois.</em></h1>
             <p className="lead">Entrez le contrat, le planning et les congés. Salaire mensualisé, congés payés et fin de contrat sont calculés et expliqués, ligne par ligne.</p>
             <div className="ctas">
@@ -179,7 +178,6 @@ export default function Home() {
                 <dt>Fin de contrat</dt><dd>{eur(fin)}</dd>
                 <dt className="sum">Total net sur {R.rows.length} mois</dt><dd className="sum">{eur(R.grand)}</dd>
               </dl>
-              <p className="note">Calculé avec les valeurs d&apos;exemple du simulateur.</p>
             </div>
           </div>
         </div>
@@ -189,7 +187,6 @@ export default function Home() {
       <section className="sec" id="calcul">
         <div className="shell">
           <div className="sec-head">
-            <span className="eyebrow">Ce qui est calculé</span>
             <h2>Tout le contrat, <em>calculé et expliqué.</em></h2>
             <p>Chaque montant est accompagné de son calcul : vous voyez d&apos;où vient le chiffre avant de le déclarer.</p>
           </div>
@@ -258,7 +255,6 @@ export default function Home() {
       <section className="dark" id="fonctionnement">
         <div className="shell">
           <div className="sec-head">
-            <span className="eyebrow">Comment ça marche</span>
             <h2>Du contrat au salaire, <em>une étape à la fois.</em></h2>
             <p>Quatre blocs à remplir, dans l&apos;ordre du contrat. Les résultats se mettent à jour à chaque modification.</p>
           </div>
@@ -270,7 +266,6 @@ export default function Home() {
       <section className="sec" id="faq">
         <div className="shell faq">
           <div className="faq-head">
-            <span className="eyebrow">Questions</span>
             <h2>Les questions que <em>les parents posent.</em></h2>
             <p>Une autre question ? Le Relais Petite Enfance de votre commune peut vous répondre. Vous trouverez aussi des réponses sur le site de <a href="https://www.urssaf.fr/accueil/services/services-particuliers/service-pajemploi.html" target="_blank" rel="noopener noreferrer">Pajemploi</a>.</p>
             <Link href="/simulateur/" className="btn primary big">Faire une simulation</Link>

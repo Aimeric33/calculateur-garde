@@ -45,6 +45,8 @@ function odometerPlayer(card: HTMLElement): Player | null {
     play() {
       if (tl?.isActive()) return;
       tl = gsap.timeline();
+      // Largeur finale réservée : le libellé ne se replie pas pendant que les chiffres s'élargissent
+      els.forEach((e) => { e.style.minWidth = ''; e.style.minWidth = `${e.offsetWidth / parseFloat(getComputedStyle(e).fontSize)}em`; });
       els.forEach((e, i) => {
         const at = 0.3 + i * 0.12;
         tl!.fromTo(e, { opacity: 0 }, { opacity: 1, duration: 0.5, ease: 'power2.out' }, at);
