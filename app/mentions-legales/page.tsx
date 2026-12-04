@@ -7,9 +7,6 @@ export const metadata: Metadata = {
   alternates: { canonical: '/mentions-legales/' },
 };
 
-// Les éléments surlignés sont à compléter avant la mise en ligne.
-const Todo = ({ children }: { children: React.ReactNode }) => <span className="todo">{children}</span>;
-
 export default function MentionsLegales() {
   return (
     <article className="prose">
@@ -17,12 +14,16 @@ export default function MentionsLegales() {
 
       <h2>Éditeur du site</h2>
       <p>
-        {SITE.name} est édité par <Todo>[prénom et nom de l&apos;éditeur]</Todo>, <Todo>[adresse postale]</Todo>.
-        Contact : <Todo>[adresse e-mail]</Todo>. Directeur de la publication : <Todo>[prénom et nom]</Todo>.
+        {SITE.name} est édité par Aimeric Marchau, à titre personnel.
+        Contact : <a href="mailto:marchauaimeric@gmail.com">marchauaimeric@gmail.com</a>. Directeur de la publication : Aimeric Marchau.
       </p>
 
       <h2>Hébergement</h2>
-      <p>Le site est hébergé par <Todo>[nom de l&apos;hébergeur, adresse et téléphone]</Todo>.</p>
+      <p>
+        Le site est hébergé par Cloudflare, Inc., 101 Townsend St, San Francisco, CA 94107, États-Unis
+        (<a href="https://www.cloudflare.com" target="_blank" rel="noopener noreferrer">cloudflare.com</a>).
+        Contact : <a href="mailto:support@cloudflare.com">support@cloudflare.com</a>.
+      </p>
 
       <h2>Nature des informations</h2>
       <p>
@@ -40,7 +41,7 @@ export default function MentionsLegales() {
         conservées dans le stockage local de votre navigateur ; vous pouvez les effacer à tout moment en vidant les données du site
         dans les réglages du navigateur.
       </p>
-      <p>Le site n&apos;utilise ni cookie publicitaire, ni outil de mesure d&apos;audience. <Todo>[À mettre à jour si un outil de statistiques est ajouté.]</Todo></p>
+      <p>Le site n&apos;utilise ni cookie publicitaire, ni outil de mesure d&apos;audience.</p>
 
       <h2>Propriété intellectuelle</h2>
       <p>Les textes, le code et la présentation du site sont la propriété de l&apos;éditeur, sauf mention contraire.</p>

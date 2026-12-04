@@ -436,7 +436,6 @@ table.calc tr.win td{font-weight:600;color:var(--copper);border-bottom:none}
 .prose h1{font-size:clamp(28px,3.4vw,38px);margin-bottom:10px}
 .prose h2{margin-top:18px;font-size:22px}
 .prose p,.prose li{max-width:70ch}
-.prose .todo{background:var(--warn-soft);border-radius:4px;padding:0 4px}
 
 /* Bento : micro-interactions (apparition au scroll via .is-in posé par <Bento>, puis survol).
    L'apparition utilise `transform` (animations), le survol utilise `translate` : les deux ne se gênent pas. */
