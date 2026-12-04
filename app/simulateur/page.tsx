@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
 import Simulator from '@/components/simulator/Simulator';
-import { SITE } from '@/lib/site';
 import { appLd, ldScript } from '@/lib/jsonld';
 
 export const metadata: Metadata = {
-  title: { absolute: `${SITE.name} | ${SITE.tagline}` },
-  description: SITE.description,
+  title: 'Simulateur de salaire assistante maternelle',
+  description:
+    'Simulez le salaire de votre assmat en 4 étapes : contrat, planning, congés, indemnités. Salaire mois par mois, congés payés et fin de contrat, en PDF.',
   alternates: { canonical: '/simulateur/' },
 };
 

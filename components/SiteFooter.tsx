@@ -7,7 +7,7 @@ export default function SiteFooter() {
     <footer className="site-footer">
       <div className="in">
         <div className="f-brand">
-          <Link href="/" className="brand"><Logo size={20} /> {SITE.name}</Link>
+          <Link href="/" className="brand"><Logo size={24} /> {SITE.name}</Link>
           <p>Calculateur gratuit du salaire d&apos;une assistante maternelle : mensualisation, congés payés, indemnités d&apos;entretien et fin de contrat, selon la convention collective IDCC 3239. Résultats indicatifs, calculés dans votre navigateur.</p>
         </div>
         <nav className="f-col" aria-label="Simulateur">
