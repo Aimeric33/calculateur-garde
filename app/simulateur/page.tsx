@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Simulator from '@/components/simulator/Simulator';
 import { SITE } from '@/lib/site';
+import { appLd, ldScript } from '@/lib/jsonld';
 
 export const metadata: Metadata = {
   title: { absolute: `${SITE.name} | ${SITE.tagline}` },
@@ -9,5 +10,10 @@ export const metadata: Metadata = {
 };
 
 export default function SimulateurPage() {
-  return <Simulator />;
+  return (
+    <>
+      <Simulator />
+      <script {...ldScript(appLd)} />
+    </>
+  );
 }

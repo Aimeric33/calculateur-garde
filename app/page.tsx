@@ -6,6 +6,7 @@ import HowItWorks, { type HowStep } from '@/components/home/HowItWorks';
 import Bento from '@/components/home/Bento';
 import Faq from '@/components/home/Faq';
 import Odometer from '@/components/home/Odometer';
+import { appLd, ldScript, websiteLd } from '@/lib/jsonld';
 
 // Délai d'animation propre à chaque élément (index utilisé par le CSS)
 const d = (i: number) => ({ '--d': i }) as React.CSSProperties;
@@ -294,7 +295,9 @@ export default function Home() {
           </div>
           <Faq items={FAQ} />
         </div>
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd) }} />
+        <script {...ldScript(faqLd)} />
+        <script {...ldScript(websiteLd)} />
+        <script {...ldScript(appLd)} />
       </section>
     </>
   );
